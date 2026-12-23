@@ -231,7 +231,7 @@ private:
         return fileIds_[f] = id;
     }
     unsigned long long key(const SourceLocation &l) {
-        return ((unsigned long long)fileId(l.file) << 44) | ((unsigned long long)l.line << 16) | (l.col & 0xffff);
+        return ((unsigned long long)fileId(l.file) << 52) | ((unsigned long long)l.line << 28) | (l.col & 0xfffffff);
     }
     int tok(const SourceLocation &l) {
         auto it = tokAt_.find(key(l));

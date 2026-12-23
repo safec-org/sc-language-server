@@ -666,6 +666,9 @@ AnalysisResult analyze(const std::string &uri,
     int primary = -1;   // index in result.diagnostics of the last error/warning
     Location primaryLoc;
     for (size_t i = 0; i < all.size(); ++i) {
+        // A mistake in a big table can give an error per element; nobody
+        // reads past the first of them.
+        if (result.diagnostics.size() >= 1000) break;
         const auto &d = all[i];
         // loc is 1-based; LSP wants 0-based
         int ln  = static_cast<int>(d.loc.line) - 1;
