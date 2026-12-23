@@ -8,9 +8,13 @@ Language Server Protocol (LSP) server for SafeC (`.sc` files) and scx
 | Feature | Status |
 |---------|--------|
 | **Diagnostics** | ✅ Real-time errors/warnings on open/change |
-| **Hover** | ✅ Type info for top-level symbols |
-| **Completion** | ✅ All symbols + SafeC keywords |
-| **Go-to-definition** | ✅ Jump to declaration |
+| **Hover** | ✅ Locals, parameters, fields, methods, enumerators, types and top-level symbols |
+| **Completion** | ✅ Members after `.`/`->`; otherwise locals in scope, all symbols and SafeC keywords |
+| **Go-to-definition** | ✅ Same names as hover; the definition if this document or its includes have it, else the declaration |
+| **Find References** | ✅ In the document and the other open ones |
+| **Rename** | ✅ Symbols declared in the document (see Limits) |
+| **Signature Help** | ✅ Functions, methods and function-typed values |
+| **Formatting** | ✅ Whole document, same as `safeguard format` |
 | **Document Symbols** | ✅ Outline view of all declarations |
 
 Because the server links the SafeC compiler's actual frontend sources
@@ -28,15 +32,43 @@ this server doesn't need to know about — it analyzes source, not machine
 code, so it works identically regardless of which target a project
 eventually builds for.
 
+### Limits
+
+Names are resolved by the compiler, not matched by text, in one document
+and what it `#include`s:
+
+- **References** cover the document and the other *open* documents, not
+  files on disk.
+- **Rename** edits the one document. It is refused, with the reason, when
+  the symbol is declared or only defined elsewhere, when another open
+  document uses it, when the document doesn't parse, when the new name is
+  already used where the symbol is visible, and whenever the old name appears
+  somewhere it can't be told what it means (code an `#if` leaves out, a macro
+  body, a generic that is never instantiated). A file that isn't open is
+  **not** checked: renaming something other files use through a header, or an
+  `extern` declaration, leaves them to be updated.
+- **Unfinished code**: a function with a syntax error is read up to the
+  cursor, so completion, signature help and hover work in the statement being
+  typed, but not after an earlier error in the same function. The other
+  declarations keep working.
+- Namespaces, operators, slices' `.len`/`.ptr` and preprocessor macros
+  themselves have no references, definition or rename.
+- **`.scx`**: names inside a `return <markup>;` aren't resolved; rename,
+  formatting, and completion in a function that doesn't parse aren't
+  available.
+- **Formatting** ignores the editor's tab settings, so that it agrees with
+  `safeguard format`.
+
 ## Building
 
 Requires: CMake 3.20+, C++17 compiler, the SafeC compiler source tree at
 `../SafeC/compiler/` (or set `-DSAFEC_DIR=<path>`), and the safeguard
 source tree beside it (`<SAFEC_DIR>/../safeguard`, or set
 `-DSAFEGUARD_DIR=<path>`) —
-the latter supplies `ScxTranspiler.cpp` and `Manifest.cpp`, referenced by
-path rather than vendored so `safeguard` and this server share exactly one
-copy of the `.scx` transpiler and the `Package.toml` parser.
+the latter supplies `ScxTranspiler.cpp`, `Manifest.cpp` and `Formatter.cpp`,
+referenced by path rather than vendored so `safeguard` and this server share
+exactly one copy of the `.scx` transpiler, the `Package.toml` parser and the
+formatter.
 
 ```bash
 cmake -S . -B build
@@ -268,6 +300,9 @@ stdin ──► Transport (Content-Length framing)
           Analysis (SafeC pipeline wrapper)
              │
       Preprocessor → Lexer → Parser → Sema → ConstEval
+             │
+             ▼
+          Index (what each name in the document refers to)
 ```
 
 The SafeC frontend is compiled as `libsafec_frontend` with **zero LLVM
@@ -280,6 +315,15 @@ sc-lsp [--log-file <path>]
 ```
 
 - `--log-file <path>` — write debug log to file (default: discarded)
+
+## Tests
+
+```bash
+python3 tests/test_lsp.py build/sc-lsp
+```
+
+drives the server over stdio (Python 3, standard library only). CI runs it
+on Linux against SafeC's `main`.
 
 ## Smoke Test
 

@@ -22,14 +22,17 @@ Sema → ConstEval`), so it understands exactly what the compiler understands
   ownership (Drop) and thread-safety (Send/Sync) errors, with the
   compiler's notes ("'b' was dropped here") as related information.
 - **Hover** — signatures of functions, methods (`File::close`) and
-  structs, including the standard library's.
+  structs, including the standard library's, and the types of variables,
+  parameters and fields.
 - **Snippets** — `mainvec`, `string`, `dropstruct`, `consume`,
   `genericdrop`, `impl` (Send/Sync markers), `matchsome`, `matchref`,
   `forslice`, `spawnscoped`, `unsafe`.
-- **Completion** — every in-scope symbol, plus SafeC keywords and built-ins
+- **Completion** — members after `.`, every in-scope symbol, plus SafeC keywords and built-ins
   (atomics, volatile MMIO access, bit-manipulation intrinsics, ARM Cortex-M
   DSP-extension intrinsics).
 - **Go to Definition** — jump straight from a use to its declaration.
+- **Find References**, **Rename** (within a file), **Signature Help** and
+  **Format Document** (as `safeguard format`).
 - **Document Symbols** — outline view of every top-level declaration.
 
 ## File types
