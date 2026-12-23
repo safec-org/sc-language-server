@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <utility>
 #include "nlohmann/json.hpp"
 
 namespace lsp {
@@ -10,6 +11,8 @@ using json = nlohmann::json;
 
 // ── Basic LSP types ──────────────────────────────────────────────────────────
 
+// 'character' counts UTF-16 code units on the wire, and bytes everywhere in
+// here (as the compiler's columns do); Server.cpp converts.
 struct Position {
     int line      = 0; // 0-based
     int character = 0; // 0-based
@@ -145,6 +148,33 @@ struct Hover {
             {"range",    range.toJson()}
         };
     }
+};
+
+// ── Signature Help ───────────────────────────────────────────────────────────
+
+struct SignatureHelp {
+    std::string label;                          // the signature
+    std::vector<std::pair<int, int>> params;    // each parameter's [start, end) in it
+    int activeParameter = 0;
+
+    json toJson() const {
+        json ps = json::array();
+        for (const auto &p : params) ps.push_back({{"label", json::array({p.first, p.second})}});
+        return {
+            {"signatures", json::array({{{"label", label}, {"parameters", ps}}})},
+            {"activeSignature", 0},
+            {"activeParameter", activeParameter}
+        };
+    }
+};
+
+// ── Text Edit ────────────────────────────────────────────────────────────────
+
+struct TextEdit {
+    Range       range;
+    std::string newText;
+
+    json toJson() const { return {{"range", range.toJson()}, {"newText", newText}}; }
 };
 
 } // namespace lsp
