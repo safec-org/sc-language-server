@@ -1,0 +1,50 @@
+name: CI
+
+# Builds sc-lsp against SafeC's main and drives it over stdio
+# (tests/test_lsp.py). SafeC's own CI builds the server too, on all three
+# platforms, but only checks that it starts.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+env:
+  # The same major as SafeC's CI (see its ci.yml).
+  LLVM_VERSION: "21"
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sc-language-server
+        uses: actions/checkout@v4
+        with:
+          path: sc-language-server
+
+      # Beside it: where CMakeLists.txt looks by default.
+      - name: Checkout SafeC
+        uses: actions/checkout@v4
+        with:
+          repository: safec-org/SafeC
+          path: SafeC
+
+      - name: Install LLVM
+        run: |
+          wget https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh ${{ env.LLVM_VERSION }}
+          sudo apt-get install -y "llvm-${{ env.LLVM_VERSION }}-dev" "clang-${{ env.LLVM_VERSION }}" ninja-build
+
+      - name: Build sc-lsp
+        run: |
+          cmake -S sc-language-server -B sc-language-server/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLVM_DIR="/usr/lib/llvm-${{ env.LLVM_VERSION }}/lib/cmake/llvm" \
+            -DCMAKE_CXX_COMPILER="clang++-${{ env.LLVM_VERSION }}"
+          cmake --build sc-language-server/build -j "$(nproc)"
+
+      - name: Test
+        run: python3 sc-language-server/tests/test_lsp.py sc-language-server/build/sc-lsp
