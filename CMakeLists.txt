@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(sc-language-server VERSION 1.1.0 LANGUAGES CXX)
+project(sc-language-server VERSION 1.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -64,12 +64,15 @@ add_executable(sc-lsp
     src/main.cpp
     src/Transport.cpp
     src/Analysis.cpp
+    src/Index.cpp
     src/Server.cpp
     src/ProjectConfig.cpp
     ${SAFEGUARD_DIR}/src/ScxTranspiler.cpp
     # Package.toml parsing (for [features] defines), shared with safeguard
     # for the same reason as the transpiler.
     ${SAFEGUARD_DIR}/src/Manifest.cpp
+    # What 'safeguard format' does, for textDocument/formatting.
+    ${SAFEGUARD_DIR}/src/Formatter.cpp
 )
 target_include_directories(sc-lsp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
